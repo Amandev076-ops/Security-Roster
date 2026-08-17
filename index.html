@@ -1,0 +1,50 @@
+<!doctype html><html lang="hi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Security Roster">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><title>Security Roster</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef2f7;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#0f172a;color:#fff;padding:18px 16px;position:sticky;top:0;z-index:5}h1{margin:0;font-size:22px}.sub{opacity:.7;font-size:12px;margin-top:3px}
+main{max-width:760px;margin:auto;padding:12px 10px 90px}.tabs{display:flex;gap:6px;overflow:auto;margin:10px 0}.tabs button{white-space:nowrap}.tab{border:0;border-radius:12px;padding:11px 14px;background:#dbe2ea;font-weight:700}.tab.active{background:#0f172a;color:white}
+.screen{display:none}.screen.active{display:block}.card{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 10px #0001}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}label{font-size:12px;color:#64748b;display:block;margin-bottom:5px}
+input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:11px;background:#fff;font:inherit}.full{grid-column:1/-1}
+button{font:inherit;border:0;border-radius:11px;padding:11px 14px;font-weight:700}.primary{background:#0f172a;color:#fff}.soft{background:#e2e8f0}.danger{background:#fee2e2;color:#991b1b}
+.actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.actions button{flex:1}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.stat{text-align:center;background:#f8fafc;border-radius:12px;padding:10px}.stat b{display:block;font-size:21px}.stat span{font-size:10px;color:#64748b}
+.guard{border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin:9px 0}.top{display:flex;justify-content:space-between;gap:8px}.name{font-weight:800}.meta{font-size:12px;color:#64748b;margin-top:4px}.empty{text-align:center;padding:25px;color:#64748b}
+@media(max-width:430px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.stats{grid-template-columns:repeat(2,1fr)}}
+</style></head><body>
+<header><h1>🛡️ Security Duty Roster</h1><div class="sub">A • G • B • C Shift Management</div></header>
+<main>
+<div class="tabs"><button class="tab active" onclick="show('dash',this)">📊 Dashboard</button><button class="tab" onclick="show('roster',this)">📋 Roster</button><button class="tab" onclick="show('add',this)">➕ Add Guard</button></div>
+<section id="dash" class="screen active"><div class="card"><div class="stats">
+<div class="stat"><b id="total">0</b><span>Total</span></div><div class="stat"><b id="a">0</b><span>A</span></div><div class="stat"><b id="g">0</b><span>G</span></div><div class="stat"><b id="bc">0</b><span>B + C</span></div></div></div>
+<div class="card"><h3>Shift Summary</h3><div id="summary"></div></div></section>
+<section id="roster" class="screen"><div class="card"><input id="search" placeholder="🔎 Name / ID / Designation / Post" oninput="render()"></div><div class="card"><div id="list"></div></div></section>
+<section id="add" class="screen"><div class="card"><h3>Add Guard</h3><div class="grid">
+<div><label>Guard Name *</label><input id="name" placeholder="Rahul Kumar"></div><div><label>Guard ID</label><input id="gid" placeholder="SG-001"></div>
+<div><label>Designation</label><select id="des"><option>Security Guard</option><option>Head Guard</option><option>Security Supervisor</option><option>Gunman</option><option>Other</option></select></div>
+<div><label>Post / Location</label><input id="post" placeholder="Main Gate"></div>
+<div class="full"><label>Shift</label><select id="shift"><option>A</option><option>G</option><option>B</option><option>C</option><option>WO</option><option>Leave</option><option>Absent</option></select></div>
+</div><div class="actions"><button class="primary" onclick="add()">Save Guard</button><button class="soft" onclick="clearForm()">Clear</button></div></div>
+<div class="card"><div class="actions"><button class="soft" onclick="exportCSV()">📤 Backup CSV</button><button class="danger" onclick="wipe()">Delete All</button></div></div></section>
+</main>
+<script>
+const K='security_roster_final';let guards=JSON.parse(localStorage.getItem(K)||'[]');
+const shifts=['A','G','B','C','WO','Leave','Absent'];
+function save(){localStorage.setItem(K,JSON.stringify(guards));render()}
+function show(id,b){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');render()}
+function add(){let n=name.value.trim();if(!n){alert('Guard Name bharna zaroori hai');return}guards.push({id:(crypto.randomUUID?crypto.randomUUID():Date.now()+Math.random()),name:n,gid:gid.value.trim(),designation:des.value,post:post.value.trim(),shift:shift.value});save();clearForm();alert('Guard save ho gaya ✅')}
+function clearForm(){name.value='';gid.value='';post.value='';des.value='Security Guard';shift.value='A'}
+function del(id){if(confirm('Guard delete karna hai?')){guards=guards.filter(g=>g.id!==id);save()}}
+function change(id,v){let g=guards.find(g=>g.id===id);if(g){g.shift=v;save()}}
+function render(){let q=(search?.value||'').toLowerCase();let x=guards.filter(g=>(g.name+' '+g.gid+' '+g.designation+' '+g.post).toLowerCase().includes(q));
+list.innerHTML=x.length?x.map(g=>`<div class="guard"><div class="top"><div><div class="name">${esc(g.name)}</div><div class="meta">${esc(g.gid||'No ID')} • ${esc(g.designation)} • ${esc(g.post||'No Post')}</div></div><button class="danger" onclick="del('${g.id}')">Delete</button></div><select style="margin-top:9px" onchange="change('${g.id}',this.value)">${shifts.map(s=>`<option ${s===g.shift?'selected':''}>${s}</option>`).join('')}</select></div>`).join(''):'<div class="empty">Koi guard nahi mila.</div>';
+total.textContent=guards.length;a.textContent=guards.filter(g=>g.shift==='A').length;g.textContent=guards.filter(g=>g.shift==='G').length;bc.textContent=guards.filter(g=>g.shift==='B'||g.shift==='C').length;
+summary.innerHTML=shifts.map(s=>`<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #eee"><span>${s}</span><b>${guards.filter(g=>g.shift===s).length}</b></div>`).join('')}
+function esc(v){return String(v||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+function exportCSV(){if(!guards.length){alert('Pehle guard add karo');return}let rows=[['Name','ID','Designation','Post','Shift'],...guards.map(g=>[g.name,g.gid,g.designation,g.post,g.shift])];let csv=rows.map(r=>r.map(v=>`"${String(v||'').replaceAll('"','""')}"`).join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='security_roster.csv';a.click()}
+function wipe(){if(confirm('Saara data delete karna hai?')){guards=[];save()}}render();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script></body></html>
